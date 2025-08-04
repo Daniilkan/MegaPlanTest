@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Демо-зависимый мультисписок</title>
+  <script>
+    let brands = {{ brands | tojson }};
+    let current = {{ current | tojson }};
+    window.addEventListener('DOMContentLoaded', () => {
+      const bselect = document.getElementById('brand');
+      const mselect = document.getElementById('model');
+      Object.keys(brands).forEach(b => {
+        bselect.add(new Option(b, b));
+      });
+      function updateModels() {
+        mselect.options.length = 0;
+        brands[bselect.value].forEach(m => {
+          mselect.add(new Option(m, m));
+        });
+      }
+
+      bselect.onchange = () => {
+        updateModels();
+      mselect.value = brands[bselect.value][0];
+    };
+
+      bselect.value = current.brand;
+      updateModels();
+      mselect.value = current.model;
+      document.getElementById('btn').onclick = () => {
+        fetch('/update', {
+          method: 'POST',
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({brand: bselect.value, model: mselect.value})
+        }).then(r => r.json()).then(d => {
+          if (d.success) {
+            document.getElementById('cur').textContent = `${d.current.brand} / ${d.current.model}`;
+            alert('Обновлено: ' + JSON.stringify(d.current));
+          } else {
+            alert('Ошибка: ' + d.error);
+          }
+        });
+      };
+    });
+  </script>
+</head>
+<body>
+  <h1>Демо: кастомное поле сделки</h1>
+  <p>Текущее значение: <strong><span id="cur">{{ current.brand }} / {{ current.model }}</span></strong></p>
+  <label>Марка: <select id="brand"></select></label>
+  <label>Модель: <select id="model"></select></label>
+  <button id="btn">Обновить</button>
+</body>
+</html>
